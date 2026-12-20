@@ -102,7 +102,8 @@ function Clients({ clients, isAdmin, onClose, onSave, onToggleCredit, onAddPayme
 const roles = ['administradora', 'ventas', 'bodega', 'pantalla']
 function Workspace({ session }) {
  const isAdmin = session.role === 'administradora'
- const canSell = isAdmin || session.role === 'ventas' const canViewWarehouse = session.role !== 'ventas'
+ const canSell = isAdmin || session.role === 'ventas' 
+ const canViewWarehouse = session.role !== 'ventas'
  const canDispatch = isAdmin || session.role === 'bodega'
  const [active, setActive] = useState(canSell ? 'orders' : 'warehouse')
  const [directory, setDirectory] = useState(false)
