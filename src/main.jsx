@@ -158,8 +158,7 @@ t(''); setError('') }}>
  </select>
  </label>
  <label>Monto en Quetzales (Q)
- <input type="number" step="0.01" min="0.01" required value={payAmount} onChange={(e) =
-> setPayAmount(e.target.value)} placeholder="Ej. 150.00" />
+ <input type="number" step="0.01" min="0.01" required value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="Ej. 150.00" />
  </label>
  {error && <p className="error" role="alert">{error}</p>}
  <div className="modal-actions">
