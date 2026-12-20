@@ -24,116 +24,266 @@ function getLogoDataUrl() {
  resolve(canvas.toDataURL('image/png'))
  } catch {
  resolve(null)
- } }
+ }
+ }
  img.onerror = () => resolve(null)
  img.src = '/logo.png'
  })
 }
+function shortPres(p) {
+ const map = { Unidad: 'U', Docena: 'Doc', Paquete: 'P', Caja: 'Caja' }
+ return map[p] || p
+}
 function Receipt({ order, client, onClose }) {
  const [sharing, setSharing] = useState(false)
  const name = client?.name ?? 'Cliente'
- const total = money(orderTotal(order.lines))
+ const totalCents = orderTotal(order.lines)
+ const total = money(totalCents)
+ const now = new Date()
+ const day = String(now.getDate()).padStart(2, '0')
+ const month = String(now.getMonth() + 1).padStart(2, '0')
+ const year = String(now.getFullYear())
  const text = [
- `Ruta de Pedido · ${order.id}`,
+ `NOTA DE ENTREGA · ${order.id}`,
  `Cliente: ${name}`,
  `Pago: ${order.payment}`,
  '',
- ...order.lines.map((line) => `${line.quantity} × ${line.name} (${line.presentation}): ${money(line.quantity * line.price)}`),
+ ...order.lines.map((line) => `${line.quantity} ${shortPres(line.presentation)} - ${line.name}: ${money(line.quantity * line.price)}`),
  '',
- `Total: ${total}`,
+ `TOTAL: ${total}`,
  ].join('\n')
  async function handleSharePdf() {
  setSharing(true)
  try {
  const JsPDF = await loadJsPdf()
- const doc = new JsPDF({ unit: 'mm', format: 'a4' })
+ const doc = new JsPDF({ unit: 'mm', format: 'a5' })
  const logoData = await getLogoDataUrl()
- let y = 16
- if (logoData) {
- doc.addImage(logoData, 'PNG', 14, y, 24, 24)
- doc.setFontSize(10)
- doc.setTextColor(110)
- doc.text('RUTA DE PEDIDO', 44, y + 6)
- doc.setFontSize(16)
- doc.setTextColor(20)
- doc.text(String(name), 44, y + 14)
- doc.setFontSize(10)
- doc.setTextColor(80)
- doc.text(`${order.id}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 44, y + 21)
- y += 32
- } else {
- doc.setFontSize(10)
- doc.setTextColor(110)
- doc.text('RUTA DE PEDIDO', 14, y)
- y += 7
- doc.setFontSize(16)
- doc.setTextColor(20)
- doc.text(String(name), 14, y)
- y += 6
- doc.setFontSize(10)
- doc.setTextColor(80)
- doc.text(`${order.id}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 14, y)
- y += 10
+ const left = 10
+ const right = 138
+ const width = right - left
+ const blueDark = [24, 58, 108]
+ const blueLine = [130, 165, 210]
+ const blueTint = [235, 243, 252]
+ let y = 10
+ if (logoData) { doc.addImage(logoData, 'PNG', left, y, 22, 22)
  }
- doc.setDrawColor(210)
- doc.line(14, y, 196, y)
- y += 7
- doc.setFontSize(10)
- doc.setTextColor(40)
- doc.text('Artículo', 14, y)
- doc.text('Cant.', 140, y, { align: 'right' })
- doc.text('Subtotal', 196, y, { align: 'right' })
- y += 4
- doc.line(14, y, 196, y)
- y += 6
- order.lines.forEach((line) => {
- if (y > 270) {
- doc.addPage()
- y = 20
- }
- const label = `${line.name} (${line.presentation} · ${money(line.price)})`
- const wrapped = doc.splitTextToSize(label, 110)
- doc.text(wrapped, 14, y)
- doc.text(String(line.quantity), 140, y, { align: 'right' }) doc.text(money(line.quantity * line.price), 196, y, { align: 'right' })
- y += Math.max(7, wrapped.length * 5 + 2)
- })
- doc.line(14, y, 196, y)
- y += 8
+ doc.setFillColor(...blueDark)
+ doc.roundedRect(logoData ? left + 25 : left, y, logoData ? 58 : 75, 11, 2, 2, 'F')
+ doc.setTextColor(255, 255, 255)
+ doc.setFont('helvetica', 'bold')
  doc.setFontSize(13)
+ doc.text('NOTA DE ENTREGA', (logoData ? left + 25 : left) + 4, y + 7.5)
+ doc.setTextColor(...blueDark)
+ doc.setFontSize(8.5)
+ doc.text(`No. ${order.id}`, right, y + 4, { align: 'right' })
+ const dateX = right - 42
+ const dateY = y + 7
+ doc.setDrawColor(...blueDark)
+ doc.setLineWidth(0.35)
+ doc.rect(dateX, dateY, 42, 13)
+ doc.setFillColor(...blueTint)
+ doc.rect(dateX, dateY, 42, 5, 'F')
+ doc.line(dateX, dateY + 5, right, dateY + 5)
+ doc.line(dateX + 14, dateY, dateX + 14, dateY + 13)
+ doc.line(dateX + 28, dateY, dateX + 28, dateY + 13)
+ doc.setFontSize(6.5)
+ doc.text('DÍA', dateX + 7, dateY + 3.5, { align: 'center' })
+ doc.text('MES', dateX + 21, dateY + 3.5, { align: 'center' })
+ doc.text('AÑO', dateX + 35, dateY + 3.5, { align: 'center' })
+ doc.setFont('helvetica', 'normal')
+ doc.setFontSize(9)
+ doc.setTextColor(20)
+ doc.text(day, dateX + 7, dateY + 10.5, { align: 'center' })
+ doc.text(month, dateX + 21, dateY + 10.5, { align: 'center' })
+ doc.text(year, dateX + 35, dateY + 10.5, { align: 'center' })
+ y += 24
+ doc.setDrawColor(...blueDark)
+ doc.setLineWidth(0.4)
+ doc.rect(left, y, width, 26)
+ doc.line(left, y + 11, right, y + 11)
+ doc.line(left, y + 18.5, right, y + 18.5)
+ doc.setFont('helvetica', 'bold')
+ doc.setFontSize(7)
+ doc.setTextColor(...blueDark)
+ doc.text('NOMBRE:', left + 2, y + 3.5)
+ doc.setFontSize(14)
+ doc.setTextColor(15, 23, 42)
+ doc.text(String(name).toUpperCase(), left + 18, y + 8.5)
+ doc.setFontSize(7)
+ doc.setTextColor(...blueDark)
+ doc.text('DIRECCIÓN:', left + 2, y + 15.8)
+ doc.setFont('helvetica', 'normal')
+ doc.setFontSize(8.5)
+ doc.setTextColor(30)
+ doc.text(String(client?.address || 'Ciudad'), left + 21, y + 15.8)
+ doc.setFont('helvetica', 'bold')
+ doc.setFontSize(7)
+ doc.setTextColor(...blueDark)
+ doc.text('PLAZO / PAGO:', left + 2, y + 23.2)
+ doc.text('NIT:', left + 52, y + 23.2)
+ doc.text('TEL.:', left + 92, y + 23.2)
+ doc.setFont('helvetica', 'normal')
+ doc.setFontSize(8.5)
+ doc.setTextColor(30)
+ doc.text(String(order.payment), left + 23, y + 23.2)
+ doc.text(String(client?.nit || 'C/F'), left + 60, y + 23.2)
+ doc.text(String(client?.phone || ''), left + 101, y + 23.2)
+ y += 29
+ const colCant = left + 15
+ const colImp = right - 25
+ const headerH = 6.5
+ const rowH = 6.3 const totalRows = Math.max(17, order.lines.length + 2)
+ const tableH = headerH + totalRows * rowH
+ doc.setFillColor(...blueTint)
+ doc.rect(left, y, width, headerH, 'F')
+ doc.setDrawColor(...blueDark)
+ doc.setLineWidth(0.4)
+ doc.rect(left, y, width, tableH)
+ doc.line(left, y + headerH, right, y + headerH)
+ doc.line(colCant, y, colCant, y + tableH)
+ doc.line(colImp, y, colImp, y + tableH)
+ doc.setFont('helvetica', 'bold')
+ doc.setFontSize(7.5)
+ doc.setTextColor(...blueDark)
+ doc.text('CANT.', left + 7.5, y + 4.5, { align: 'center' })
+ doc.text('DESCRIPCIÓN', (colCant + colImp) / 2, y + 4.5, { align: 'center' })
+ doc.text('IMPORTE', (colImp + right) / 2, y + 4.5, { align: 'center' })
+ let rowY = y + headerH
+ for (let i = 0; i < totalRows; i++) {
+ const lineY = rowY + (i + 1) * rowH
+ if (i < totalRows - 1) {
+ doc.setDrawColor(...blueLine)
+ doc.setLineWidth(0.2)
+ doc.line(left, lineY, right, lineY)
+ }
+ const item = order.lines[i]
+ if (item) {
+ doc.setFont('helvetica', 'bold')
+ doc.setFontSize(9)
+ doc.setTextColor(15)
+ doc.text(String(item.quantity), left + 7.5, rowY + i * rowH + 4.5, { align: 'center' })
+ doc.setFont('helvetica', 'normal')
+ const desc = `${shortPres(item.presentation)} ${item.name}`
+ doc.text(desc.slice(0, 44), colCant + 2.5, rowY + i * rowH + 4.5)
+ doc.setFont('helvetica', 'bold')
+ doc.text((item.quantity * item.price / 100).toFixed(2), right - 2.5, rowY + i * rowH + 4.5, { align: 'right' })
+ }
+ }
+ y += tableH + 2.5
+ // Línea izquierda para apuntar a mano bultos/cajas + recuadro TOTAL Q. a la derecha
+ doc.setFont('helvetica', 'bold')
+ doc.setFontSize(7.5)
+ doc.setTextColor(...blueDark)
+ doc.text('BULTOS / SE MANDA:', left, y + 6.5)
+ doc.setDrawColor(...blueDark)
+ doc.setLineWidth(0.35)
+ doc.line(left + 32, y + 7.2, colImp - 27, y + 7.2)
+ doc.setLineWidth(0.4)
+ doc.rect(colImp - 24, y, (right - (colImp - 24)), 9)
+ doc.line(colImp, y, colImp, y + 9)
+ doc.setFontSize(8.5)
+ doc.text('TOTAL Q.', colImp - 2, y + 6, { align: 'right' })
+ doc.setFontSize(12)
  doc.setTextColor(0)
- doc.text(`Total: ${total}`, 196, y, { align: 'right' })
+ doc.text((totalCents / 100).toFixed(2), right - 2.5, y + 6.2, { align: 'right' })
  const blob = doc.output('blob')
- const filename = `Comprobante-${order.id}.pdf`
+ const filename = `Comprobante-${String(name).replace(/\s+/g, '_')}-${order.id}.pdf`
  const file = new File([blob], filename, { type: 'application/pdf' })
  if (navigator.canShare && navigator.canShare({ files: [file] })) {
  await navigator.share({
  files: [file],
- title: `Comprobante ${order.id}`,
- text: `Comprobante de pedido para ${name}`,
+ title: `Comprobante ${name}`,
+ text: `Nota de entrega para ${name}`,
  })
  } else {
  doc.save(filename)
  }
  } catch (err) {
  if (err?.name !== 'AbortError') {
- alert('No se pudo generar el PDF. Intenta nuevamente.')
- }
+ alert('No se pudo generar el PDF. Intenta nuevamente.') }
  } finally {
  setSharing(false)
  }
  }
- return <Modal className="receipt-modal" title={`Comprobante · ${order.id}`} onClose={onClose}>
- <div className="receipt-content">
- <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
- <img src="/logo.png" alt="Logo" style={{ width: '48px', height: '48px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
- <div>
- <p className="eyebrow" style={{ margin: 0 }}>RUTA DE PEDIDO</p>
- <h3 style={{ margin: '2px 0' }}>{name}</h3>
- <p style={{ margin: 0 }}>{order.id}{client?.nit && ` · NIT ${client.nit}`} · {order.payment}</p>
+ const minRows = Math.max(13, order.lines.length)
+ const emptyRows = Array.from({ length: minRows - order.lines.length })
+ return <Modal className="receipt-modal" title={`Comprobante · ${name}`} onClose={onClose}>
+ <div className="receipt-content" style={{ border: '2px solid #183a6c', borderRadius: '6px', padding: '12px', background: '#fff', color: '#0f172a' }}>
+ <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
+ <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+ <img src="/logo.png" alt="Logo" style={{ width: '44px', height: '44px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
+ <div style={{ background: '#183a6c', color: '#fff', padding: '5px 12px', borderRadius: '4px', fontWeight: 800, fontSize: '14px', letterSpacing: '0.5px' }}>
+ NOTA DE ENTREGA
  </div>
  </div>
- <table><thead><tr><th>Artículo</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>{order.lines.map((line) => <tr key={line.id}><td>{line.name}<small>{line.presentation} · {money(line.price)}</small></td><td>{line.quantity}</td><td>{money(line.quantity * line.price)}</td></tr>)}</tbody></table>
- <div className="order-total"><span>Total</span><strong>{total}</strong></div>
+ <table style={{ width: 'auto', borderCollapse: 'collapse', fontSize: '11px', textAlign: 'center', border: '1px solid #183a6c' }}>
+ <thead>
+ <tr style={{ background: '#ebf3fc', color: '#183a6c' }}>
+ <th style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>DÍA</th>
+ <th style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>MES</th>
+ <th style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>AÑO</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>{day}</td>
+ <td style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>{month}</td>
+ <td style={{ border: '1px solid #183a6c', padding: '2px 6px' }}>{year}</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <div style={{ border: '1.5px solid #183a6c', marginBottom: '8px', fontSize: '12px' }}>
+ <div style={{ padding: '6px 8px', borderBottom: '1px solid #183a6c', display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+ <strong style={{ color: '#183a6c', fontSize: '11px' }}>NOMBRE:</strong>
+ <span style={{ fontSize: '20px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{name}</span>
+ </div>
+ <div style={{ padding: '4px 8px', borderBottom: '1px solid #183a6c' }}>
+ <strong style={{ color: '#183a6c', fontSize: '11px' }}>DIRECCIÓN:</strong> {client?.address || 'Ciudad'}
+ </div>
+ <div style={{ padding: '4px 8px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+ <span><strong style={{ color: '#183a6c', fontSize: '11px' }}>PAGO:</strong> {order.payment}</span>
+ <span><strong style={{ color: '#183a6c', fontSize: '11px' }}>NIT:</strong> {client?.nit || 'C/F'}</span>
+ <span><strong style={{ color: '#183a6c', fontSize: '11px' }}>TEL.:</strong> {client?.phone || '—'}</span>
+ </div>
+ </div>
+ <table style={{ width: '100%', borderCollapse: 'collapse', border: '1.5px solid #183a6c', fontSize: '13px' }}>
+ <thead>
+ <tr style={{ background: '#ebf3fc', color: '#183a6c', fontSize: '11px' }}>
+ <th style={{ border: '1px solid #183a6c', padding: '4px', width: '52px', textAlign: 'center' }}>CANT.</th>
+ <th style={{ border: '1px solid #183a6c', padding: '4px', textAlign: 'center' }}>DESCRIPCIÓN</th>
+ <th style={{ border: '1px solid #183a6c', padding: '4px', width: '85px', textAlign: 'right' }}>IMPORTE</th>
+ </tr>
+ </thead>
+ <tbody>
+ {order.lines.map((line) => (
+ <tr key={line.id}>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc', padding: '4px', textAlign: 'center', fontWeight: 700 }}>{line.quantity}</td>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc', padding: '4px 6px' }}>
+ <strong>{shortPres(line.presentation)}</strong> {line.name}
+ </td>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc', padding: '4px 6px', textAlign: 'right', fontWeight: 700 }}>
+ {(line.quantity * line.price / 100).toFixed(2)}
+ </td>
+ </tr>
+ ))}
+ {emptyRows.map((_, idx) => (
+ <tr key={`empty-${idx}`}>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc', height: '22px' }}>&nbsp;</td>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc' }}>&nbsp;</td>
+ <td style={{ borderLeft: '1px solid #183a6c', borderRight: '1px solid #183a6c', borderBottom: '1px solid #93b4dc' }}>&nbsp;</td> </tr>
+ ))}
+ </tbody>
+ </table>
+ <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '8px', gap: '12px' }}>
+ <div style={{ flex: 1, fontSize: '11px', borderBottom: '1.5px solid #183a6c', paddingBottom: '2px' }}>
+ <strong style={{ color: '#183a6c' }}>BULTOS / SE MANDA:</strong>
+ </div>
+ <div style={{ border: '1.5px solid #183a6c', display: 'flex', alignItems: 'center' }}>
+ <span style={{ padding: '4px 10px', fontWeight: 800, color: '#183a6c', fontSize: '12px', borderRight: '1.5px solid #183a6c', background: '#ebf3fc' }}>TOTAL Q.</span>
+ <strong style={{ padding: '4px 12px', fontSize: '16px', minWidth: '85px', textAlign: 'right' }}>{(totalCents / 100).toFixed(2)}</strong>
+ </div>
+ </div>
  </div>
  <div className="modal-actions print-actions">
  <button className="button primary" disabled={sharing} onClick={handleSharePdf}>{sharing ? 'Creando PDF...' : 'Compartir PDF'}</button>
@@ -161,7 +311,8 @@ function ShortfallModal({ line, onClose, onSave }) {
  <label style={{ display: 'block', marginBottom: '10px' }}>
  <span>Cantidad que SÍ hay en bodega</span>
  <input type="number" min="0" step="1" value={available} onChange={(e) => setAvailable(e.target.value)} required />
- </label> <label style={{ display: 'block', marginBottom: '14px' }}>
+ </label>
+ <label style={{ display: 'block', marginBottom: '14px' }}>
  <span>Cantidad que FALTA por conseguir</span>
  <input type="number" min="0" step="1" value={missing} onChange={(e) => setMissing(e.target.value)} required />
  </label>
@@ -186,8 +337,7 @@ function FoundModal({ item, onClose, onConfirm }) {
  <span>¿Cuántos lograste conseguir? (Pon 0 si no hubo)</span>
  <input type="number" min="0" step="1" value={foundQty} onChange={(e) => setFoundQty(e.target.value)} required />
  </label>
- <div className="modal-actions">
- <button type="button" className="button secondary" onClick={onClose}>Cancelar</button>
+ <div className="modal-actions"> <button type="button" className="button secondary" onClick={onClose}>Cancelar</button>
  <button type="submit" className="button primary">Actualizar pedido</button>
  </div>
  </form>
@@ -229,7 +379,8 @@ function WarehouseCard({ order, client, highlighted, onChange, onDeleteOrder, on
  </footer>
  </article>
 }
-export default function Warehouse({ clients, orders, notice, sound, onToggleSound, onChange, onDelete, isAdmin, canDispatch, dispatching }) { const [filter, setFilter] = useState('active')
+export default function Warehouse({ clients, orders, notice, sound, onToggleSound, onChange, onDelete, isAdmin, canDispatch, dispatching }) {
+ const [filter, setFilter] = useState('active')
  const [edit, setEdit] = useState(null)
  const [shortfall, setShortfall] = useState(null)
  const [foundItem, setFoundItem] = useState(null)
@@ -254,8 +405,7 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  })
  const visible = orders.filter((order) => filter === 'active' ? order.status !== 'dispatched' : order.status === 'dispatched')
  function updateLines(orderId, transform) {
- const order = orders.find((item) => item.id === orderId)
- if (!order || order.status === 'dispatched') return
+ const order = orders.find((item) => item.id === orderId) if (!order || order.status === 'dispatched') return
  onChange(orderId, { status: 'preparing', lines: transform(order.lines) })
  }
  return <>
@@ -299,7 +449,8 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  </div>
  {!visible.length && <div className="panel empty warehouse-empty"><Icon name="box" size={24} /><p>{filter === 'done' ? 'Aún no hay pedidos despachados.' : 'No hay pedidos en cola.'}</p></div>}
  </>
- )} {edit && <LineEditor title="Ajustar artículo para despacho" line={edit.line} onClose={() => setEdit(null)} onSave={(updated) => { updateLines(edit.id, (lines) => lines.map((line) => line.id === updated.id ? { ...updated, missingQty: 0 } : line)); setEdit(null) }} />}
+ )}
+ {edit && <LineEditor title="Ajustar artículo para despacho" line={edit.line} onClose={() => setEdit(null)} onSave={(updated) => { updateLines(edit.id, (lines) => lines.map((line) => line.id === updated.id ? { ...updated, missingQty: 0 } : line)); setEdit(null) }} />}
  {shortfall && <ShortfallModal line={shortfall.line} onClose={() => setShortfall(null)} onSave={(availNum, missNum) => {
  updateLines(shortfall.id, (lines) => lines.map((line) => line.id === shortfall.line.id ? { ...line, quantity: availNum, missingQty: missNum, picked: false } : line))
  setShortfall(null)
@@ -316,4 +467,4 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  {deleteTarget && <Modal title={`Eliminar pedido ${deleteTarget.id}`} onClose={() => setDeleteTarget(null)}><p>¿Seguro que deseas eliminar permanentemente el pedido <strong>{deleteTarget.id}</strong>?</p><div className="modal-actions"><button className="button secondary" onClick={() => setDeleteTarget(null)}>Cancelar</button><button className="button danger" onClick={() => { onDelete(deleteTarget.id); setDeleteTarget(null) }}>Eliminar pedido</button></div></Modal>}
  {receipt && <Receipt order={receipt} client={findClient(clients, receipt.clientId)} onClose={() => setReceiptId(null)} />}
  </>
-                                                                                                                                            }
+}
