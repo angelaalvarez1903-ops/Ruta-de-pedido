@@ -114,8 +114,7 @@ const adapter = {
  const state = { products: null, clients: null, orders: null }
  const emit = () => { if (Object.values(state).every((value) => value !== null)) onData(state
 ) }
- const unsubs = [ observeCollection('productos', mapProduct, (v) => { state.products = v.filter((p) => p.nam
-e); emit() }, onError),
+ const unsubs = [ observeCollection('productos', mapProduct, (v) => { state.products = v.filter((p) => p.name); emit() }, onError),
  observeCollection('clientes', mapClient, (v) => { state.clients = v; emit() }, onError),
  observeCollection('pedidos', mapOrder, (v) => { state.orders = v; emit() }, onError),
  ]
