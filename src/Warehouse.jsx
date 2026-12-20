@@ -132,7 +132,8 @@ function Receipt({ order, client, onClose }) {
  const colCant = left + 15
  const colImp = right - 25
  const headerH = 6.5
- const rowH = 6.3 const totalRows = Math.max(17, order.lines.length + 2)
+ const rowH = 6.3 
+ const totalRows = Math.max(17, order.lines.length + 2)
  const tableH = headerH + totalRows * rowH
  doc.setFillColor(...blueTint)
  doc.rect(left, y, width, headerH, 'F')
