@@ -34,8 +34,7 @@ function Clients({ clients, session, onClose, onSave, onToggleCredit, onPay }) {
  setError('')
  setSaving(true)
  try {
- await onSave({ name, nit: fields.get('nit').trim(), phone: fields.get('phone').trim(), add
-ress: fields.get('address').trim() })
+ await onSave({ name, nit: fields.get('nit').trim(), phone: fields.get('phone').trim(), address: fields.get('address').trim() })
  setAdding(false)
  setQuery('')
  } catch {
