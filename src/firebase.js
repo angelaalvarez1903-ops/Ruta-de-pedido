@@ -1,6 +1,9 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } f
+rom 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, do
+c, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, increment, arrayUnion } from 'http
+s://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'
 const firebaseConfig = {
  apiKey: 'AIzaSyAXtAGSQcSqxNY2K1cL5J7IVHxlEMFQWIw',
  authDomain: 'catalogoprecios-8e075.firebaseapp.com',
@@ -29,6 +32,8 @@ const cents = (value) => Math.round((Number(value) || 0) * 100)
 const quetzales = (value) => Number(value || 0) / 100
 const first = (...values) => values.find((value) => value !== undefined && value !== null)
 const text = (value) => String(value ?? '')
+const gtNow = () => new Date().toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' 
+})
 function mapProduct(snapshot) {
  const d = snapshot.data()
  return {
@@ -45,14 +50,22 @@ function mapProduct(snapshot) {
 }
 function mapClient(snapshot) {
  const d = snapshot.data()
+ const history = Array.isArray(d.historial) ? d.historial : []
  return {
  id: snapshot.id,
  name: text(first(d.nombre, d.name, '')),
  nit: text(d.nit),
  phone: text(first(d.telefono, d.phone, '')),
- address: text(first(d.direccion, d.address, '')),
- credit: Boolean(first(d.credito, d.credit, false)),
+ address: text(first(d.direccion, d.address, '')), credit: Boolean(first(d.credito, d.credit, false)),
  balance: cents(first(d.saldo, d.balance, 0)),
+ history: history.map((item) => ({
+ id: text(item.id || Math.random()),
+ type: text(item.tipo || 'movimiento'),
+ amount: cents(item.monto || 0),
+ date: text(item.fecha || ''),
+ note: text(item.nota || ''),
+ user: text(item.usuario || ''),
+ })),
  }
 }
 function mapOrder(snapshot) {
@@ -64,7 +77,9 @@ function mapOrder(snapshot) {
  clientId: text(first(d.clientId, d.clienteId, d.cliente, '')),
  payment: text(first(d.payment, d.formaPago, 'Efectivo')),
  note: text(first(d.note, d.comentario, '')),
- status: first(d.status, d.estado, 'pending'), time: text(first(d.time, d.fechaTexto, d.createdAt?.toDate?.()?.toLocaleString('es-GT'), '')),
+ status: first(d.status, d.estado, 'pending'),
+ time: text(first(d.time, d.fechaTexto, d.createdAt?.toDate?.()?.toLocaleString('es-GT'), '')
+),
  lines: lines.map((line, index) => ({
  id: text(first(line.id, String(index))),
  productId: first(line.productId, line.productoId),
@@ -78,7 +93,8 @@ function mapOrder(snapshot) {
  }
 }
 function requireRole(session, allowed) {
- if (!session?.uid || !allowed.includes(session.role)) throw new Error('No tienes permiso para realizar esta operación.')
+ if (!session?.uid || !allowed.includes(session.role)) throw new Error('No tienes permiso para 
+realizar esta operación.')
 }
 function observeCollection(name, mapper, next, error) {
  return onSnapshot(collection(db, name), (snapshot) => next(snapshot.docs.map(mapper)), error)
@@ -93,16 +109,18 @@ const adapter = {
  },
  async signIn(email, password) {
  const normalized = email.trim().toLowerCase()
- if (!rolesByEmail[normalized]) throw new Error('Cuenta sin función asignada en la aplicación.')
+ if (!rolesByEmail[normalized]) throw new Error('Cuenta sin función asignada en la aplicación
+.')
  await signInWithEmailAndPassword(auth, normalized, password)
  },
  signOut() { return firebaseSignOut(auth) },
  observeData(session, onData, onError) {
  if (!session?.uid) throw new Error('Sesión no válida.')
  const state = { products: null, clients: null, orders: null }
- const emit = () => { if (Object.values(state).every((value) => value !== null)) onData(state) }
- const unsubs = [
- observeCollection('productos', mapProduct, (v) => { state.products = v.filter((p) => p.name); emit() }, onError),
+ const emit = () => { if (Object.values(state).every((value) => value !== null)) onData(state
+) }
+ const unsubs = [ observeCollection('productos', mapProduct, (v) => { state.products = v.filter((p) => p.nam
+e); emit() }, onError),
  observeCollection('clientes', mapClient, (v) => { state.clients = v; emit() }, onError),
  observeCollection('pedidos', mapOrder, (v) => { state.orders = v; emit() }, onError),
  ]
@@ -112,18 +130,45 @@ const adapter = {
  requireRole(session, ['administradora', 'ventas'])
  const ref = await addDoc(collection(db, 'clientes'), {
  nombre: fields.name, nit: fields.nit || '', telefono: fields.phone || '',
- direccion: fields.address || '', credito: false, saldo: 0, createdAt: serverTimestamp(),
+ direccion: fields.address || '', credito: false, saldo: 0, historial: [],
+ createdAt: serverTimestamp(),
  })
  return { id: ref.id }
  },
  async toggleClientCredit(session, clientId, credit) {
  requireRole(session, ['administradora'])
- await updateDoc(doc(db, 'clientes', clientId), { credito: Boolean(credit), updatedAt: serverTimestamp() })
+ const entry = {
+ id: crypto.randomUUID(),
+ tipo: credit ? 'credito_habilitado' : 'credito_deshabilitado',
+ monto: 0,
+ fecha: gtNow(),
+ nota: credit ? 'Crédito habilitado' : 'Crédito deshabilitado',
+ usuario: session.email || '',
+ }
+ await updateDoc(doc(db, 'clientes', clientId), {
+ credito: Boolean(credit),
+ historial: arrayUnion(entry),
+ updatedAt: serverTimestamp(),
+ })
  },
- async addClientPayment(session, clientId, amountCents, currentBalanceCents) {
+ async addClientPayment(session, clientId, amountCents, currentBalanceCents, mode = 'abono') {
  requireRole(session, ['administradora', 'ventas'])
- const newBalance = Math.max(0, currentBalanceCents - amountCents)
- await updateDoc(doc(db, 'clientes', clientId), { saldo: quetzales(newBalance), updatedAt: serverTimestamp() })
+ const newBalance = mode === 'cargo'
+ ? currentBalanceCents + amountCents
+ : Math.max(0, currentBalanceCents - amountCents)
+ const entry = {
+ id: crypto.randomUUID(),
+ tipo: mode === 'cargo' ? 'cargo_manual' : 'abono',
+ monto: quetzales(amountCents),
+ fecha: gtNow(),
+ nota: mode === 'cargo' ? 'Saldo anterior / cargo manual' : 'Abono recibido',
+ usuario: session.email || '',
+ }
+ await updateDoc(doc(db, 'clientes', clientId), {
+ saldo: quetzales(newBalance),
+ historial: arrayUnion(entry),
+ updatedAt: serverTimestamp(),
+ })
  },
  async saveOrder(session, order) {
  requireRole(session, ['administradora', 'ventas'])
@@ -131,20 +176,32 @@ const adapter = {
  const payload = {
  clienteId: order.clientId, formaPago: order.payment, comentario: order.note || '',
  estado: 'pending', status: 'pending',
- lines: order.lines.map((line) => ({ ...line, price: quetzales(line.price), precioCentavos: line.price })),
+ lines: order.lines.map((line) => ({ ...line, price: quetzales(line.price), precioCentavos:
+ line.price })),
  updatedAt: serverTimestamp(),
  }
  if (order.id) {
  const found = (window.__rutaOrderDocs || {})[order.id]
- if (!found) throw new Error('No se encontró el identificador del pedido para editar.') 
+ if (!found) throw new Error('No se encontró el identificador del pedido para editar.')
  await updateDoc(doc(db, 'pedidos', found), payload)
  return { id: order.id }
  }
- const ref = await addDoc(collection(db, 'pedidos'), { ...payload, createdAt: serverTimestamp() })
+ const ref = await addDoc(collection(db, 'pedidos'), { ...payload, createdAt: serverTimestamp (), fechaTexto: gtNow() })
  const id = `PED-${ref.id.slice(-6).toUpperCase()}`
  await updateDoc(ref, { codigo: id })
  if (order.payment === 'Crédito' && order.clientId) {
- await updateDoc(doc(db, 'clientes', order.clientId), { saldo: increment(quetzales(totalCents)) })
+ const entry = {
+ id: crypto.randomUUID(),
+ tipo: 'pedido_credito',
+ monto: quetzales(totalCents),
+ fecha: gtNow(),
+ nota: `Pedido a crédito (${id})`,
+ usuario: session.email || '',
+ }
+ await updateDoc(doc(db, 'clientes', order.clientId), {
+ saldo: increment(quetzales(totalCents)),
+ historial: arrayUnion(entry),
+ })
  }
  return { id }
  },
@@ -154,20 +211,21 @@ const adapter = {
  if (!docId) throw new Error('No se encontró el pedido.')
  const payload = { updatedAt: serverTimestamp() }
  if (changes.status) { payload.status = changes.status; payload.estado = changes.status }
- if (changes.lines) payload.lines = changes.lines.map((line) => ({ ...line, price: quetzales(line.price), precioCentavos: line.price }))
+ if (changes.lines) payload.lines = changes.lines.map((line) => ({ ...line, price: quetzales(
+line.price), precioCentavos: line.price }))
  await updateDoc(doc(db, 'pedidos', docId), payload)
  },
  async deleteOrder(session, id) {
  requireRole(session, ['administradora'])
  const docId = (window.__rutaOrderDocs || {})[id]
  if (!docId) throw new Error('No se encontró el pedido.')
-adapter
-  deleteDoc(doc(db, 'pedidos', docId))
+ await deleteDoc(doc(db, 'pedidos', docId))
  },
 }
 const originalObserveData = adapter.observeData
 adapter.observeData = (session, onData, onError) => originalObserveData(session, (data) => {
- window.__rutaOrderDocs = Object.fromEntries(data.orders.map((order) => [order.id, order._docId]))
+ window.__rutaOrderDocs = Object.fromEntries(data.orders.map((order) => [order.id, order._docId
+]))
  onData(data)
 }, onError)
 export default adapter
