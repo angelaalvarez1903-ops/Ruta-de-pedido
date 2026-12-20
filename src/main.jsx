@@ -305,8 +305,7 @@ ación" />}</button>}
  <main className="workspace">
  <div className="workspace-strip"><span className="eyebrow">ESPACIO DE TRABAJO</span><span 
 className="status-tag"><span /> {session.role.toUpperCase()}</span></div>
- {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'N
-o se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
+ {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'No se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
  {data && (active === 'orders'
  ? <Orders clients={data.clients} products={data.products} orders={data.orders} canUseCre
 dit={canSell} canDelete={isAdmin} onDelete={handleDeleteOrder} onSave={saveOrder} draft={draft} 
