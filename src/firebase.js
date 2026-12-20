@@ -105,8 +105,7 @@ const adapter = {
  },
  async signIn(email, password) {
  const normalized = email.trim().toLowerCase()
- if (!rolesByEmail[normalized]) throw new Error('Cuenta sin función asignada en la aplicación
-.')
+ if (!rolesByEmail[normalized]) throw new Error('Cuenta sin función asignada en la aplicación.')
  await signInWithEmailAndPassword(auth, normalized, password)
  },
  signOut() { return firebaseSignOut(auth) },
