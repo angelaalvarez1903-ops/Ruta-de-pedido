@@ -24,15 +24,14 @@ function getLogoDataUrl() {
  resolve(canvas.toDataURL('image/png'))
  } catch {
  resolve(null)
- }
- }
+ } }
  img.onerror = () => resolve(null)
  img.src = '/logo.png'
  })
 }
 function Receipt({ order, client, onClose }) {
  const [sharing, setSharing] = useState(false)
- const name = client?.name ?? order.clientId
+ const name = client?.name ?? 'Cliente'
  const total = money(orderTotal(order.lines))
  const text = [
  `Ruta de Pedido · ${order.id}`,
@@ -60,19 +59,20 @@ function Receipt({ order, client, onClose }) {
  doc.text(String(name), 44, y + 14)
  doc.setFontSize(10)
  doc.setTextColor(80)
- doc.text(`${order.id} · ${order.clientId}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 44, y + 21)
+ doc.text(`${order.id}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 44, y + 21)
  y += 32
  } else {
  doc.setFontSize(10)
  doc.setTextColor(110)
- doc.text('RUTA DE PEDIDO', 14, y) y += 7
+ doc.text('RUTA DE PEDIDO', 14, y)
+ y += 7
  doc.setFontSize(16)
  doc.setTextColor(20)
  doc.text(String(name), 14, y)
  y += 6
  doc.setFontSize(10)
  doc.setTextColor(80)
- doc.text(`${order.id} · ${order.clientId}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 14, y)
+ doc.text(`${order.id}${client?.nit ? ` · NIT ${client.nit}` : ''} · ${order.payment}`, 14, y)
  y += 10
  }
  doc.setDrawColor(210)
@@ -94,8 +94,7 @@ function Receipt({ order, client, onClose }) {
  const label = `${line.name} (${line.presentation} · ${money(line.price)})`
  const wrapped = doc.splitTextToSize(label, 110)
  doc.text(wrapped, 14, y)
- doc.text(String(line.quantity), 140, y, { align: 'right' })
- doc.text(money(line.quantity * line.price), 196, y, { align: 'right' })
+ doc.text(String(line.quantity), 140, y, { align: 'right' }) doc.text(money(line.quantity * line.price), 196, y, { align: 'right' })
  y += Math.max(7, wrapped.length * 5 + 2)
  })
  doc.line(14, y, 196, y)
@@ -130,8 +129,9 @@ function Receipt({ order, client, onClose }) {
  <div>
  <p className="eyebrow" style={{ margin: 0 }}>RUTA DE PEDIDO</p>
  <h3 style={{ margin: '2px 0' }}>{name}</h3>
- <p style={{ margin: 0 }}>{order.clientId}{client?.nit && ` · NIT ${client.nit}`} · {order.payment}</p>
- </div> </div>
+ <p style={{ margin: 0 }}>{order.id}{client?.nit && ` · NIT ${client.nit}`} · {order.payment}</p>
+ </div>
+ </div>
  <table><thead><tr><th>Artículo</th><th>Cant.</th><th>Subtotal</th></tr></thead><tbody>{order.lines.map((line) => <tr key={line.id}><td>{line.name}<small>{line.presentation} · {money(line.price)}</small></td><td>{line.quantity}</td><td>{money(line.quantity * line.price)}</td></tr>)}</tbody></table>
  <div className="order-total"><span>Total</span><strong>{total}</strong></div>
  </div>
@@ -153,9 +153,7 @@ function ShortfallModal({ line, onClose, onSave }) {
  const [missing, setMissing] = useState(String(initialMissing))
  function handleSubmit(e) {
  e.preventDefault()
- const availNum = Math.max(0, Number(available) || 0)
- const missNum = Math.max(0, Number(missing) || 0)
- onSave(availNum, missNum)
+ onSave(Math.max(0, Number(available) || 0), Math.max(0, Number(missing) || 0))
  }
  return <Modal title={`Faltante · ${line.name}`} onClose={onClose}>
  <form onSubmit={handleSubmit}>
@@ -163,8 +161,7 @@ function ShortfallModal({ line, onClose, onSave }) {
  <label style={{ display: 'block', marginBottom: '10px' }}>
  <span>Cantidad que SÍ hay en bodega</span>
  <input type="number" min="0" step="1" value={available} onChange={(e) => setAvailable(e.target.value)} required />
- </label>
- <label style={{ display: 'block', marginBottom: '14px' }}>
+ </label> <label style={{ display: 'block', marginBottom: '14px' }}>
  <span>Cantidad que FALTA por conseguir</span>
  <input type="number" min="0" step="1" value={missing} onChange={(e) => setMissing(e.target.value)} required />
  </label>
@@ -195,7 +192,8 @@ function FoundModal({ item, onClose, onConfirm }) {
  </div>
  </form>
  </Modal>
-} function WarehouseCard({ order, client, highlighted, onChange, onEdit, onShortfall, onRemove, onReceipt, canDispatch, dispatching }) {
+}
+function WarehouseCard({ order, client, highlighted, onChange, onDeleteOrder, onEdit, onShortfall, onRemove, onReceipt, isAdmin, canDispatch, dispatching }) {
  const complete = order.status === 'dispatched'
  const canChange = canDispatch && !complete
  const picked = order.lines.filter((line) => line.picked).length
@@ -205,7 +203,7 @@ function FoundModal({ item, onClose, onConfirm }) {
  onChange(order.id, { status: 'preparing', lines: order.lines.map((line) => line.id === id ? { ...line, picked: !line.picked } : line) })
  }
  return <article className={`panel warehouse-card${highlighted ? ' highlighted' : ''}`}>
- <header className="warehouse-card-header"><div><div className="order-meta"><span>{order.id}</span><span>{order.time}</span></div><h2>{client?.name ?? order.clientId}</h2></div><Badge status={order.status} /></header>
+ <header className="warehouse-card-header"><div><div className="order-meta"><span>{order.id}</span><span>{order.time}</span></div><h2>{client?.name ?? 'Cliente'}</h2></div><Badge status={order.status} /></header>
  {order.note && <div className="order-note"><strong>Comentario</strong><p>{order.note}</p></div>}
  <div className="warehouse-lines">
  {groups.map((group) => {
@@ -226,16 +224,17 @@ function FoundModal({ item, onClose, onConfirm }) {
  <div className="warehouse-actions">
  <button className="button secondary small" onClick={() => onReceipt(order.id)} disabled={!lineCount}><Icon name="print" size={16} /> Comprobante</button>
  {canChange && <button className="button primary small" disabled={dispatching || !lineCount || picked !== lineCount || hasMissing} onClick={() => onChange(order.id, { status: 'dispatched' })}><Icon name="check" size={16} /> Despachar</button>}
+ {isAdmin && <button className="icon-button" disabled={dispatching} onClick={() => onDeleteOrder(order)} aria-label={`Eliminar pedido ${order.id}`}><Icon name="trash" size={17} /></button>}
  </div>
  </footer>
  </article>
 }
-export default function Warehouse({ clients, orders, notice, sound, onToggleSound, onChange, canDispatch, dispatching }) {
- const [filter, setFilter] = useState('active')
+export default function Warehouse({ clients, orders, notice, sound, onToggleSound, onChange, onDelete, isAdmin, canDispatch, dispatching }) { const [filter, setFilter] = useState('active')
  const [edit, setEdit] = useState(null)
  const [shortfall, setShortfall] = useState(null)
  const [foundItem, setFoundItem] = useState(null)
  const [removal, setRemoval] = useState(null)
+ const [deleteTarget, setDeleteTarget] = useState(null)
  const [receiptId, setReceiptId] = useState(null)
  const receipt = orders.find((order) => order.id === receiptId)
  const activeOrders = orders.filter((order) => order.status !== 'dispatched')
@@ -245,7 +244,7 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  .filter((line) => Number(line.missingQty) > 0)
  .map((line) => ({
  orderId: order.id,
- clientName: client?.name ?? order.clientId,
+ clientName: client?.name ?? 'Cliente',
  lineId: line.id,
  name: line.name,
  presentation: line.presentation,
@@ -260,7 +259,8 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  onChange(orderId, { status: 'preparing', lines: transform(order.lines) })
  }
  return <>
- <section className="workspace-heading" aria-labelledby="warehouse-title"> <div><p className="eyebrow section-kicker"><span /> DESPACHO / 02</p><h1 id="warehouse-title">Bodega / Pantalla</h1><p>Revisa las órdenes y marca los artículos conforme salen.</p></div>
+ <section className="workspace-heading" aria-labelledby="warehouse-title">
+ <div><p className="eyebrow section-kicker"><span /> DESPACHO / 02</p><h1 id="warehouse-title">Bodega / Pantalla</h1><p>Revisa las órdenes y marca los artículos conforme salen.</p></div>
  <button className={`button secondary${sound ? ' sound-active' : ''}`} aria-pressed={sound} onClick={onToggleSound}><Icon name="bell" size={17} /> {sound ? 'Timbre activado' : 'Activar timbre'}</button>
  </section>
  {notice && <div className="warehouse-notice" role="status"><Icon name="bell" size={18} /> {notice.message} · {notice.id}</div>}
@@ -295,12 +295,11 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  ) : (
  <>
  <div className="warehouse-grid">
- {visible.map((order) => <WarehouseCard key={order.id} order={order} client={findClient(clients, order.clientId)} highlighted={notice?.id === order.id && order.status !== 'dispatched'} onChange={onChange} canDispatch={canDispatch} dispatching={dispatching} onEdit={(id, line) => setEdit({ id, line })} onShortfall={(id, line) => setShortfall({ id, line })} onRemove={(id, line) => setRemoval({ id, line })} onReceipt={setReceiptId} />)}
+ {visible.map((order) => <WarehouseCard key={order.id} order={order} client={findClient(clients, order.clientId)} highlighted={notice?.id === order.id && order.status !== 'dispatched'} onChange={onChange} onDeleteOrder={setDeleteTarget} isAdmin={isAdmin} canDispatch={canDispatch} dispatching={dispatching} onEdit={(id, line) => setEdit({ id, line })} onShortfall={(id, line) => setShortfall({ id, line })} onRemove={(id, line) => setRemoval({ id, line })} onReceipt={setReceiptId} />)}
  </div>
  {!visible.length && <div className="panel empty warehouse-empty"><Icon name="box" size={24} /><p>{filter === 'done' ? 'Aún no hay pedidos despachados.' : 'No hay pedidos en cola.'}</p></div>}
  </>
- )}
- {edit && <LineEditor title="Ajustar artículo para despacho" line={edit.line} onClose={() => setEdit(null)} onSave={(updated) => { updateLines(edit.id, (lines) => lines.map((line) => line.id === updated.id ? { ...updated, missingQty: 0 } : line)); setEdit(null) }} />}
+ )} {edit && <LineEditor title="Ajustar artículo para despacho" line={edit.line} onClose={() => setEdit(null)} onSave={(updated) => { updateLines(edit.id, (lines) => lines.map((line) => line.id === updated.id ? { ...updated, missingQty: 0 } : line)); setEdit(null) }} />}
  {shortfall && <ShortfallModal line={shortfall.line} onClose={() => setShortfall(null)} onSave={(availNum, missNum) => {
  updateLines(shortfall.id, (lines) => lines.map((line) => line.id === shortfall.line.id ? { ...line, quantity: availNum, missingQty: missNum, picked: false } : line))
  setShortfall(null)
@@ -314,6 +313,7 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  setFoundItem(null)
  }} />}
  {removal && <Modal title="Quitar artículo agotado" onClose={() => setRemoval(null)}><p>Se quitará <strong>{removal.line.name}</strong> del pedido y se ajustará el total.</p><div className="modal-actions"><button className="button secondary" onClick={() => setRemoval(null)}>Cancelar</button><button className="button danger" onClick={() => { updateLines(removal.id, (lines) => lines.filter((line) => line.id !== removal.line.id)); setRemoval(null) }}>Quitar artículo</button></div></Modal>}
+ {deleteTarget && <Modal title={`Eliminar pedido ${deleteTarget.id}`} onClose={() => setDeleteTarget(null)}><p>¿Seguro que deseas eliminar permanentemente el pedido <strong>{deleteTarget.id}</strong>?</p><div className="modal-actions"><button className="button secondary" onClick={() => setDeleteTarget(null)}>Cancelar</button><button className="button danger" onClick={() => { onDelete(deleteTarget.id); setDeleteTarget(null) }}>Eliminar pedido</button></div></Modal>}
  {receipt && <Receipt order={receipt} client={findClient(clients, receipt.clientId)} onClose={() => setReceiptId(null)} />}
  </>
-}
+                                                                                                                                            }
