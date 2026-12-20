@@ -78,8 +78,7 @@ function Clients({ clients, session, onClose, onSave, onToggleCredit, onPay }) {
  </div>
  )}
  <label className="input-icon"><Icon name="search" size={18} /><input type="search" aria-labe
-l="Buscar cliente" placeholder="Buscar por nombre, NIT o teléfono…" value={query} onChange={(eve
-nt) => setQuery(event.target.value)} /></label>
+l="Buscar cliente" placeholder="Buscar por nombre, NIT o teléfono…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
  <div className="client-list">
  {visible.map((client) => (
  <article className="client-row" key={client.id} style={{ flexWrap: 'wrap', gap: '10px' }
