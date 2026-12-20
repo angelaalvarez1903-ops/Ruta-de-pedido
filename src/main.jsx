@@ -359,7 +359,8 @@ function App() {
  setSession(denied ? null : next)
  setSessionError(denied ? 'Esta cuenta no tiene acceso a Ruta de Pedido.' : '')
  }, () => {
- setSession(null) setSessionError('No se pudo verificar la sesión.')
+ setSession(null) 
+ setSessionError('No se pudo verificar la sesión.')
  }), [])
  if (!firebase) return <Login notice="El inicio de sesión no está configurado. No ingreses datos hasta que se habilite el acceso." />
  if (session === undefined) return <Login notice="Verificando la sesión…" />
