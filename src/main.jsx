@@ -95,8 +95,7 @@ l="Buscar cliente" placeholder="Buscar por nombre, NIT o teléfono…" value={qu
  </div>
  <div style={{ display: 'flex', gap: '6px', width: '100%', justifyContent: 'flex-end', 
 flexWrap: 'wrap' }}>
- <button type="button" className="button secondary small" onClick={() => setHistoryCl
-ient(client)}>
+ <button type="button" className="button secondary small" onClick={() => setHistoryClient(client)}>
  Historial ({(client.history || []).length})
  </button>
  {isAdmin && (
