@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, increment, arrayUnion } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase.firestore.js'
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, increment, arrayUnion } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'
 
  const firebaseConfig = {
 apiKey: 'AIzaSyAXtAGSQcSqxNY2K1cL5J7IVHxlEMFQWIw',
