@@ -316,9 +316,7 @@ isAdmin} onDelete={handleDeleteOrder} dispatching={dispatching} />)}
  <footer className="app-footer"><span>RUTA DE PEDIDO / GUATEMALA</span><span>ES / QUETZALES
  (Q)</span></footer>
  </main>
- {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-b
-utton" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></b
-utton></div>}
+ {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></button></div>}
  {directory && data && <Clients
  clients={data.clients}
  session={session}
