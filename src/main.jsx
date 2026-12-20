@@ -21,8 +21,7 @@ function Clients({ clients, session, onClose, onSave, onToggleCredit, onPay }) {
  const debtors = clients.filter((c) => (c.balance || 0) > 0)
  const totalDebtCents = debtors.reduce((sum, c) => sum + (c.balance || 0), 0)
  const baseList = tab === 'debt' ? debtors : clients
- const visible = baseList.filter((client) => `${client.name} ${client.nit} ${client.phone}`.toL
-owerCase().includes(query.trim().toLowerCase()))
+ const visible = baseList.filter((client) => `${client.name} ${client.nit} ${client.phone}`.toLowerCase().includes(query.trim().toLowerCase()))
  async function submitClient(event) {
  event.preventDefault()
  if (saving) return
