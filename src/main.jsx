@@ -149,9 +149,7 @@ t(''); setError('') }}>
  '12px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}>
  <h4 style={{ margin: '0 0 8px' }}>Movimiento de saldo · {payingClient.name}</h4>
  <p style={{ margin: '0 0 8px', fontSize: '0.9rem' }}>Saldo actual: <strong>{money(payingClient.balance)}</strong></p>
-<label style={{ marginBottom: '8px' }}>Tipo de movimiento
   <select value={payMode} onChange={(e) => setPayMode(e.target.value)}>
- <label style={{ marginBottom: '8px' }}>Tipo de movimiento
  <select value={payMode} onChange={(e) => setPayMode(e.target.value)}>
  <option value="abono">Registrar abono / pago (resta deuda)</option>
  <option value="cargo">Agregar saldo anterior / cargo (suma deuda)</option>
