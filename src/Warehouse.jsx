@@ -406,7 +406,8 @@ export default function Warehouse({ clients, orders, notice, sound, onToggleSoun
  })
  const visible = orders.filter((order) => filter === 'active' ? order.status !== 'dispatched' : order.status === 'dispatched')
  function updateLines(orderId, transform) {
- const order = orders.find((item) => item.id === orderId) if (!order || order.status === 'dispatched') return
+ const order = orders.find((item) => item.id === orderId) 
+ if (!order || order.status === 'dispatched') return
  onChange(orderId, { status: 'preparing', lines: transform(order.lines) })
  }
  return <>
