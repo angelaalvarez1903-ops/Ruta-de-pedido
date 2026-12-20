@@ -6,22 +6,24 @@ import Orders, { blankOrder } from './Orders.jsx'
 import Warehouse from './Warehouse.jsx'
 import { Brand, Icon, Modal, money } from './ui.jsx'
 import './style.css'
-function Clients({ clients, isAdmin, onClose, onSave, onToggleCredit, onPay }) {
+function Clients({ clients, session, onClose, onSave, onToggleCredit, onPay }) {
  const [query, setQuery] = useState('')
  const [tab, setTab] = useState('all')
  const [adding, setAdding] = useState(false)
- const [payClient, setPayClient] = useState(null)
+ const [payingClient, setPayingClient] = useState(null)
+ const [historyClient, setHistoryClient] = useState(null)
  const [payAmount, setPayAmount] = useState('')
- const [payType, setPayType] = useState('abono')
+ const [payMode, setPayMode] = useState('abono')
  const [saving, setSaving] = useState(false)
  const [error, setError] = useState('')
- const debtors = clients.filter((client) => Number(client.balance) > 0)
- const totalDebt = debtors.reduce((acc, client) => acc + Number(client.balance || 0), 0)
+ const isAdmin = session.role === 'administradora'
+ const canPay = isAdmin || session.role === 'ventas'
+ const debtors = clients.filter((c) => (c.balance || 0) > 0)
+ const totalDebtCents = debtors.reduce((sum, c) => sum + (c.balance || 0), 0)
  const baseList = tab === 'debt' ? debtors : clients
- const visible = baseList.filter((client) =>
- `${client.name} ${client.nit || ''} ${client.phone || ''}`.toLowerCase().includes(query.trim().toLowerCase())
- )
- async function submit(event) {
+ const visible = baseList.filter((client) => `${client.name} ${client.nit} ${client.phone}`.toL
+owerCase().includes(query.trim().toLowerCase()))
+ async function submitClient(event) {
  event.preventDefault()
  if (saving) return
  const fields = new FormData(event.currentTarget)
@@ -33,12 +35,8 @@ function Clients({ clients, isAdmin, onClose, onSave, onToggleCredit, onPay }) {
  setError('')
  setSaving(true)
  try {
- await onSave({
- name,
- nit: fields.get('nit').trim(),
- phone: fields.get('phone').trim(),
- address: fields.get('address').trim(),
- })
+ await onSave({ name, nit: fields.get('nit').trim(), phone: fields.get('phone').trim(), add
+ress: fields.get('address').trim() })
  setAdding(false)
  setQuery('')
  } catch {
@@ -49,157 +47,154 @@ function Clients({ clients, isAdmin, onClose, onSave, onToggleCredit, onPay }) {
  }
  async function submitPayment(event) {
  event.preventDefault()
- if (saving || !payClient) return
+ if (saving || !payingClient) return
  const centsVal = Math.round((Number(payAmount) || 0) * 100)
- if (centsVal <= 0 && payType === 'abono') {
- setError('Ingresá un monto válido en quetzales.')
+ if (centsVal <= 0) {
+ setError('Ingresa un monto mayor a Q0.00.')
  return
  }
  setError('')
  setSaving(true)
- try { if (payType === 'set') {
- const diff = Number(payClient.balance || 0) - centsVal
- await onPay(payClient.id, diff, Number(payClient.balance || 0))
- } else {
- await onPay(payClient.id, centsVal, Number(payClient.balance || 0))
- }
- setPayClient(null)
- setPayAmount('')
- } catch {
+ try {
+ await onPay(payingClient.id, centsVal, payingClient.balance, payMode)
+ setPayingClient(null)
+ setPayAmount('') } catch {
  setError('No se pudo registrar el movimiento.')
  } finally {
  setSaving(false)
  }
  }
- return <Modal title="Clientes" className="clients-modal" onClose={onClose}>
- <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
- <div className="segmented" aria-label="Filtrar clientes">
- <button type="button" aria-pressed={tab === 'all'} onClick={() => setTab('all')}>Todos <span>{clients.length}</span></button>
- <button type="button" aria-pressed={tab === 'debt'} onClick={() => setTab('debt')}>Con deuda <span>{debtors.length}</span></button>
+ const activeHistoryClient = historyClient ? (clients.find((c) => c.id === historyClient.id) ||
+ historyClient) : null
+ return <Modal title="Clientes y Cuentas" className="clients-modal" onClose={onClose}>
+ <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+ <button type="button" className={`button ${tab === 'all' ? 'primary' : 'secondary'} small`
+} onClick={() => setTab('all')}>Todos ({clients.length})</button>
+ <button type="button" className={`button ${tab === 'debt' ? 'primary' : 'secondary'} small
+`} onClick={() => setTab('debt')}>Con deuda ({debtors.length})</button>
  </div>
- {debtors.length > 0 && (
- <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#b45309' }}>
- Por cobrar: {money(totalDebt)}
- </span>
+ {tab === 'debt' && (
+ <div style={{ padding: '10px 12px', background: '#fef3c7', borderRadius: '8px', marginBott
+om: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+ <span style={{ fontWeight: 600, color: '#92400e' }}>Total por cobrar:</span>
+ <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{money(totalDebtCents)}</strong
+>
+ </div>
  )}
- </div>
- <label className="input-icon">
- <Icon name="search" size={18} />
- <input
- type="search"
- aria-label="Buscar cliente"
- placeholder="Buscar por nombre, NIT o teléfono…"
- value={query}
- onChange={(event) => setQuery(event.target.value)}
- />
- </label>
+ <label className="input-icon"><Icon name="search" size={18} /><input type="search" aria-labe
+l="Buscar cliente" placeholder="Buscar por nombre, NIT o teléfono…" value={query} onChange={(eve
+nt) => setQuery(event.target.value)} /></label>
  <div className="client-list">
  {visible.map((client) => (
- <article className="client-row" key={client.id}>
- <div>
+ <article className="client-row" key={client.id} style={{ flexWrap: 'wrap', gap: '10px' }
+}>
+ <div style={{ flex: '1 1 200px' }}>
  <h3>{client.name}</h3>
- <p>
- {client.nit ? `NIT ${client.nit}` : 'Sin NIT'}
- {client.phone ? ` · ${client.phone}` : ''}
- {client.address ? <><br />{client.address}</> : null}
- </p>
- <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
- {isAdmin && (
- <button
- type="button"
- className="button secondary small"
- disabled={saving}
- onClick={async () => {
- setSaving(true)
- try {
- await onToggleCredit(client.id, !client.credit)
- } finally {
- setSaving(false)
- }
- }}
- >
- {client.credit ? 'Quitar crédito' : 'Habilitar crédito'} </button>
- )}
- <button
- type="button"
- className="button primary small"
- disabled={saving}
- onClick={() => {
- setPayClient(client)
- setPayType('abono')
- setPayAmount('')
- setError('')
- }}
- >
- Abonar / Saldo
- </button>
- </div>
+ <p>{client.nit ? `NIT ${client.nit}` : 'Sin NIT'}{client.phone ? ` · ${client.phone}
+` : ''}{client.address ? <><br />{client.address}</> : null}</p>
  </div>
  <div className="client-balance">
  <small>Saldo pendiente</small>
  <strong>{money(client.balance)}</strong>
- <span className={client.credit ? 'credit-on' : 'credit-off'}>
- {client.credit ? 'Crédito habilitado' : 'Sin crédito'}
- </span>
+ <span className={client.credit ? 'credit-on' : 'credit-off'}>{client.credit ? 'Crédi
+to habilitado' : 'Sin crédito'}</span>
  </div>
- </article>
- ))}
- {!visible.length && (
- <p className="empty">
- {tab === 'debt' ? 'No hay clientes con deuda pendiente.' : 'No encontramos clientes con esa búsqueda.'}
- </p>
+ <div style={{ display: 'flex', gap: '6px', width: '100%', justifyContent: 'flex-end', 
+flexWrap: 'wrap' }}>
+ <button type="button" className="button secondary small" onClick={() => setHistoryCl
+ient(client)}>
+ Historial ({(client.history || []).length})
+ </button>
+ {isAdmin && (
+ <button type="button" className="button secondary small" disabled={saving} onClick
+={() => onToggleCredit(client.id, !client.credit)}>
+ {client.credit ? 'Quitar crédito' : 'Habilitar crédito'}
+ </button>
+ )}
+ {canPay && (
+ <button type="button" className="button primary small" disabled={saving} onClick={
+() => { setPayingClient(client); setPayMode(client.balance > 0 ? 'abono' : 'cargo'); setPayAmoun
+t(''); setError('') }}>
+ Abonar / Saldo
+ </button>
  )}
  </div>
- {payClient && (
- <form className="modal-form" onSubmit={submitPayment} style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e5e7eb' }}>
- <h3>Movimiento de saldo · {payClient.name}</h3>
- <p>Saldo actual: <strong>{money(payClient.balance)}</strong></p>
- <div className="field-grid">
- <label>
- Tipo de movimiento
- <select value={payType} onChange={(e) => setPayType(e.target.value)}>
- <option value="abono">Registrar abono (resta deuda)</option>
- <option value="set">Fijar saldo exacto (Q)</option>
+ </article>
+ ))} {!visible.length && <p className="empty">{tab === 'debt' ? 'No hay clientes con deuda pend
+iente.' : 'No encontramos clientes con esa búsqueda.'}</p>}
+ </div>
+ {activeHistoryClient && (
+ <div style={{ marginTop: '14px', padding: '12px', border: '1px solid #cbd5e1', borderRadiu
+s: '8px', background: '#f8fafc' }}>
+ <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', ma
+rginBottom: '8px' }}>
+ <h4 style={{ margin: 0 }}>Historial · {activeHistoryClient.name}</h4>
+ <button type="button" className="button secondary small" onClick={() => setHistoryClie
+nt(null)}>Cerrar</button>
+ </div>
+ {!(activeHistoryClient.history || []).length ? (
+ <p className="empty" style={{ margin: '8px 0' }}>Aún no hay fechas de crédito o abonos
+ registrados.</p>
+ ) : (
+ <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'grid', gap: '6px' }}>
+ {[...(activeHistoryClient.history || [])].reverse().map((h) => (
+ <div key={h.id} style={{ padding: '8px 10px', background: '#fff', borderRadius: '6
+px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 
+'center', gap: '8px' }}>
+ <div>
+ <strong style={{ display: 'block', fontSize: '0.9rem' }}>{h.note}</strong>
+ <small style={{ color: '#64748b' }}>{h.date}{h.user ? ` · ${h.user}` : ''}</sm
+all>
+ </div>
+ {h.amount > 0 && (
+ <strong style={{ color: h.type === 'abono' ? '#15803d' : '#b45309', whiteSpace
+: 'nowrap' }}>
+ {h.type === 'abono' ? `- ${money(h.amount)}` : `+ ${money(h.amount)}`}
+ </strong>
+ )}
+ </div>
+ ))}
+ </div>
+ )}
+ </div>
+ )}
+ {payingClient && (
+ <form className="modal-form" onSubmit={submitPayment} style={{ marginTop: '14px', padding:
+ '12px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}>
+ <h4 style={{ margin: '0 0 8px' }}>Movimiento de saldo · {payingClient.name}</h4>
+ <p style={{ margin: '0 0 8px', fontSize: '0.9rem' }}>Saldo actual: <strong>{money(paying
+Client.balance)}</strong></p>
+ <label style={{ marginBottom: '8px' }}>Tipo de movimiento
+ <select value={payMode} onChange={(e) => setPayMode(e.target.value)}>
+ <option value="abono">Registrar abono / pago (resta deuda)</option>
+ <option value="cargo">Agregar saldo anterior / cargo (suma deuda)</option>
  </select>
  </label>
- <label>
- Monto (Q)
- <input
- type="number"
- min="0"
- step="0.01"
- placeholder="0.00"
- value={payAmount}
- onChange={(e) => setPayAmount(e.target.value)}
- required
- />
+ <label>Monto en Quetzales (Q)
+ <input type="number" step="0.01" min="0.01" required value={payAmount} onChange={(e) =
+> setPayAmount(e.target.value)} placeholder="Ej. 150.00" />
  </label>
- </div>
  {error && <p className="error" role="alert">{error}</p>}
  <div className="modal-actions">
- <button type="button" className="button secondary" disabled={saving} onClick={() => { setPayClient(null); setError('') }}>Cancelar</button>
- <button type="submit" className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar movimiento'}</button>
+ <button type="button" className="button secondary" disabled={saving} onClick={() => se
+tPayingClient(null)}>Cancelar</button>
+ <button type="submit" className="button primary" disabled={saving}>{saving ? 'Guardand
+o…' : 'Confirmar'}</button>
  </div>
  </form>
- )} {!payClient && (adding ? (
- <form className="modal-form" method="post" onSubmit={submit}>
- <label>Nombre<input name="name" maxLength="90" required /></label>
- <div className="field-grid">
+ )}
+ {adding ? <form className="modal-form" method="post" onSubmit={submitClient}>
+ <label>Nombre<input name="name" maxLength="90" required /></label> <div className="field-grid">
  <label>NIT<input name="nit" maxLength="25" /></label>
  <label>Teléfono<input name="phone" type="tel" maxLength="25" /></label>
  </div>
  <label>Dirección<input name="address" maxLength="150" /></label>
  {error && <p className="error" role="alert">{error}</p>}
- <div className="modal-actions">
- <button type="button" className="button secondary" disabled={saving} onClick={() => { setAdding(false); setError('') }}>Cancelar</button>
- <button className="button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar cliente'}</button>
- </div>
- </form>
- ) : (
- <div className="modal-actions">
- <button className="button primary" type="button" onClick={() => setAdding(true)}><Icon name="plus" size={17} /> Nuevo cliente</button>
- </div>
- ))}
+ <div className="modal-actions"><button type="button" className="button secondary" disabled
+={saving} onClick={() => { setAdding(false); setError('') }}>Cancelar</button><button className=
+"button primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar cliente'}</button></div>
+ </form> : <div className="modal-actions"><button className="button primary" type="button" on
+Click={() => setAdding(true)}><Icon name="plus" size={17} /> Nuevo cliente</button></div>}
  </Modal>
 }
 const roles = ['administradora', 'ventas', 'bodega', 'pantalla']
@@ -239,7 +234,7 @@ function Workspace({ session }) {
  for (const [index, frequency] of [660, 835].entries()) {
  const bell = context.createOscillator()
  const volume = context.createGain()
- const time = start + index * 0.13 
+ const time = start + index * 0.13
  bell.type = 'sine'
  bell.frequency.value = frequency
  volume.gain.setValueAtTime(0.001, time)
@@ -250,8 +245,7 @@ function Workspace({ session }) {
  bell.stop(time + 0.21)
  }
  }
- async function toggleSound() {
- if (sound) { setSound(false); return }
+ async function toggleSound() { if (sound) { setSound(false); return }
  try {
  audio.current ??= new window.AudioContext()
  const context = audio.current
@@ -269,11 +263,15 @@ function Workspace({ session }) {
  setToast(order.id ? `Cambios guardados en ${id}.` : `${id} está en la cola de bodega.`)
  if (sound) play()
  }
- async function deleteOrder(id) {
+ async function handleDeleteOrder(id) {
  if (!isAdmin) return
+ try {
  await firebase.deleteOrder(session, id)
  if (draft.id === id) setDraft(blankOrder)
  setToast(`Pedido ${id} eliminado.`)
+ } catch {
+ setToast('No se pudo eliminar el pedido.')
+ }
  }
  async function changeWarehouseOrder(id, changes) {
  if (!canDispatch || dispatching) return
@@ -298,7 +296,8 @@ function Workspace({ session }) {
  } catch {
  setToast('No se pudo cerrar la sesión. Volvé a intentar.')
  }
- } function navigate(screen) {
+ }
+ function navigate(screen) {
  setActive(screen)
  setToast('')
  window.scrollTo(0, 0)
@@ -306,34 +305,43 @@ function Workspace({ session }) {
  return <div className="app-shell">
  <header className="topbar"><div className="topbar-inner">
  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
- <img
- src="/logo.png"
- alt="Logo"
- style={{ width: '36px', height: '36px', objectFit: 'contain', borderRadius: '6px' }}
- onError={(e) => { e.currentTarget.style.display = 'none' }}
- />
- <Brand />
+ <img src="/logo.png" alt="Logo" style={{ height: '38px', width: 'auto', objectFit: 'cont
+ain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} /> <Brand />
  </div>
  <nav className="topnav" aria-label="Navegación principal">
- {canSell && <button aria-current={active === 'orders' && !directory ? 'page' : undefined} onClick={() => navigate('orders')}><Icon name="order" size={18} /> Nuevo Pedido</button>}
- {canSell && <button aria-haspopup="dialog" aria-expanded={directory} disabled={!data} onClick={() => setDirectory(true)}><Icon name="users" size={18} /> Clientes</button>}
- {canViewWarehouse && <button aria-current={active === 'warehouse' && !directory ? 'page' : undefined} onClick={() => navigate('warehouse')}><Icon name="box" size={18} /> Bodega / Pantalla{notice && active !== 'warehouse' && <span className="nav-alert" aria-label="Hay una actualización" />}</button>}
+ {canSell && <button aria-current={active === 'orders' && !directory ? 'page' : undefined
+} onClick={() => navigate('orders')}><Icon name="order" size={18} /> Nuevo Pedido</button>}
+ {canSell && <button aria-haspopup="dialog" aria-expanded={directory} disabled={!data} on
+Click={() => setDirectory(true)}><Icon name="users" size={18} /> Clientes</button>}
+ {canViewWarehouse && <button aria-current={active === 'warehouse' && !directory ? 'page'
+ : undefined} onClick={() => navigate('warehouse')}><Icon name="box" size={18} /> Bodega / Panta
+lla{notice && active !== 'warehouse' && <span className="nav-alert" aria-label="Hay una actualiz
+ación" />}</button>}
  </nav>
- <button className="button exit-button" onClick={exit}><Icon name="exit" size={18} /> Salir</button>
+ <button className="button exit-button" onClick={exit}><Icon name="exit" size={18} /> Salir
+</button>
  </div></header>
  <main className="workspace">
- <div className="workspace-strip"><span className="eyebrow">ESPACIO DE TRABAJO</span><span className="status-tag"><span /> {session.role.toUpperCase()}</span></div>
- {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'No se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
+ <div className="workspace-strip"><span className="eyebrow">ESPACIO DE TRABAJO</span><span 
+className="status-tag"><span /> {session.role.toUpperCase()}</span></div>
+ {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'N
+o se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
  {data && (active === 'orders'
- ? <Orders clients={data.clients} products={data.products} orders={data.orders} canUseCredit={canSell} isAdmin={isAdmin} onSave={saveOrder} onDelete={deleteOrder} draft={draft} setDraft={setDraft} />
- : <Warehouse clients={data.clients} orders={data.orders} notice={notice} sound={sound} onToggleSound={toggleSound} onChange={changeWarehouseOrder} onDelete={deleteOrder} isAdmin={isAdmin} canDispatch={canDispatch} dispatching={dispatching} />)}
- <footer className="app-footer"><span>RUTA DE PEDIDO / GUATEMALA</span><span>ES / QUETZALES (Q)</span></footer>
+ ? <Orders clients={data.clients} products={data.products} orders={data.orders} canUseCre
+dit={canSell} canDelete={isAdmin} onDelete={handleDeleteOrder} onSave={saveOrder} draft={draft} 
+setDraft={setDraft} />
+ : <Warehouse clients={data.clients} orders={data.orders} notice={notice} sound={sound} o
+nToggleSound={toggleSound} onChange={changeWarehouseOrder} canDispatch={canDispatch} canDelete={
+isAdmin} onDelete={handleDeleteOrder} dispatching={dispatching} />)}
+ <footer className="app-footer"><span>RUTA DE PEDIDO / GUATEMALA</span><span>ES / QUETZALES
+ (Q)</span></footer>
  </main>
- {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></button></div>}
- {directory && data && (
- <Clients
+ {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-b
+utton" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></b
+utton></div>}
+ {directory && data && <Clients
  clients={data.clients}
- isAdmin={isAdmin}
+ session={session}
  onClose={() => setDirectory(false)}
  onSave={async (fields) => {
  await firebase.saveClient(session, fields)
@@ -343,12 +351,12 @@ function Workspace({ session }) {
  await firebase.toggleClientCredit(session, clientId, credit)
  setToast(credit ? 'Crédito habilitado.' : 'Crédito deshabilitado.')
  }}
- onPay={async (clientId, amountCents, balanceCents) => {
- await firebase.addClientPayment(session, clientId, amountCents, balanceCents)
- setToast('Saldo actualizado.')
+ onPay={async (clientId, amountCents, currentBalanceCents, mode) => {
+ await firebase.addClientPayment(session, clientId, amountCents, currentBalanceCents, mod
+e)
+ setToast(mode === 'cargo' ? 'Saldo agregado.' : 'Abono registrado.')
  }}
- />
- )}
+ />}
  </div>
 }
 function App() {
@@ -359,12 +367,13 @@ function App() {
  setSession(denied ? null : next)
  setSessionError(denied ? 'Esta cuenta no tiene acceso a Ruta de Pedido.' : '')
  }, () => {
- setSession(null) 
+ setSession(null)
  setSessionError('No se pudo verificar la sesión.')
  }), [])
- if (!firebase) return <Login notice="El inicio de sesión no está configurado. No ingreses datos hasta que se habilite el acceso." />
+ if (!firebase) return <Login notice="El inicio de sesión no está configurado. No ingreses dato s hasta que se habilite el acceso." />
  if (session === undefined) return <Login notice="Verificando la sesión…" />
- if (!session) return <Login onSignIn={(email, password) => firebase.signIn(email, password)} sessionError={sessionError} />
+ if (!session) return <Login onSignIn={(email, password) => firebase.signIn(email, password)} s
+essionError={sessionError} />
  return <Workspace key={`${session.uid}:${session.role}`} session={session} />
 }
 createRoot(document.getElementById('root')).render(<App />)
