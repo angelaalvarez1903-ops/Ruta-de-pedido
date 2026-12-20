@@ -284,73 +284,65 @@ function Workspace({ session }) {
  setToast('')
  window.scrollTo(0, 0)
  }
- return <div className="app-shell">
- <header className="topbar"><div className="topbar-inner">
- <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
- <img src="/logo.png" alt="Logo" style={{ height: '38px', width: 'auto', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} /> <Brand />
- </div>
- <nav className="topnav" aria-label="Navegación principal">
- {canSell && <button aria-current={active === 'orders' && !directory ? 'page' : undefined
-} onClick={() => navigate('orders')}><Icon name="order" size={18} /> Nuevo Pedido</button>}
- {canSell && <button aria-haspopup="dialog" aria-expanded={directory} disabled={!data} on
-Click={() => setDirectory(true)}><Icon name="users" size={18} /> Clientes</button>}
- {canViewWarehouse && <button aria-current={active === 'warehouse' && !directory ? 'page'
- : undefined} onClick={() => navigate('warehouse')}><Icon name="box" size={18} /> Bodega / Panta
-lla{notice && active !== 'warehouse' && <span className="nav-alert" aria-label="Hay una actualiz
-ación" />}</button>}
- </nav>
- <button className="button exit-button" onClick={exit}><Icon name="exit" size={18} /> Salir
-</button>
- </div></header>
- <main className="workspace">
- <div className="workspace-strip"><span className="eyebrow">ESPACIO DE TRABAJO</span><span 
-className="status-tag"><span /> {session.role.toUpperCase()}</span></div>
- {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'No se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
- {data && (active === 'orders'
- ? <Orders clients={data.clients} products={data.products} orders={data.orders} canUseCre
-dit={canSell} canDelete={isAdmin} onDelete={handleDeleteOrder} onSave={saveOrder} draft={draft} 
-setDraft={setDraft} />
- : <Warehouse clients={data.clients} orders={data.orders} notice={notice} sound={sound} o
-nToggleSound={toggleSound} onChange={changeWarehouseOrder} canDispatch={canDispatch} canDelete={
-isAdmin} onDelete={handleDeleteOrder} dispatching={dispatching} />)}
- <footer className="app-footer"><span>RUTA DE PEDIDO / GUATEMALA</span><span>ES / QUETZALES
- (Q)</span></footer>
- </main>
- {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></button></div>}
- {directory && data && <Clients
- clients={data.clients}
- session={session}
- onClose={() => setDirectory(false)}
- onSave={async (fields) => {
- await firebase.saveClient(session, fields)
- setToast('Cliente guardado.')
- }}
- onToggleCredit={async (clientId, credit) => {
- await firebase.toggleClientCredit(session, clientId, credit)
- setToast(credit ? 'Crédito habilitado.' : 'Crédito deshabilitado.')
- }}
- onPay={async (clientId, amountCents, currentBalanceCents, mode) => {
- await firebase.addClientPayment(session, clientId, amountCents, currentBalanceCents, mode)
- setToast(mode === 'cargo' ? 'Saldo agregado.' : 'Abono registrado.')
- }}
- />}
- </div>
+   return <div className="app-shell">
+    <header className="topbar"><div className="topbar-inner">
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <img src="/logo.png" alt="Logo" style={{ height: '38px', width: 'auto', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
+        <Brand />
+      </div>
+      <nav className="topnav" aria-label="Navegación principal">
+        {canSell && <button aria-current={active === 'orders' && !directory ? 'page' : undefined} onClick={() => navigate('orders')}><Icon name="order" size={18} /> Nuevo Pedido</button>}
+        {canSell && <button aria-haspopup="dialog" aria-expanded={directory} disabled={!data} onClick={() => setDirectory(true)}><Icon name="users" size={18} /> Clientes</button>}
+        {canViewWarehouse && <button aria-current={active === 'warehouse' && !directory ? 'page' : undefined} onClick={() => navigate('warehouse')}><Icon name="box" size={18} /> Bodega / Pantalla{notice && active !== 'warehouse' && <span className="nav-alert" aria-label="Hay una actualización" />}</button>}
+      </nav>
+      <button className="button exit-button" onClick={exit}><Icon name="exit" size={18} /> Salir</button>
+    </div></header>
+    <main className="workspace">
+      <div className="workspace-strip"><span className="eyebrow">ESPACIO DE TRABAJO</span><span className="status-tag"><span /> {session.role.toUpperCase()}</span></div>
+      {!data && <p className="panel empty" role={dataError ? 'alert' : 'status'}>{dataError ? 'No se pudieron cargar los datos de trabajo.' : 'Cargando datos de trabajo…'}</p>}
+      {data && (active === 'orders'
+        ? <Orders clients={data.clients} products={data.products} orders={data.orders} canUseCredit={canSell} canDelete={isAdmin} onDelete={handleDeleteOrder} onSave={saveOrder} draft={draft} setDraft={setDraft} />
+        : <Warehouse clients={data.clients} orders={data.orders} notice={notice} sound={sound} onToggleSound={toggleSound} onChange={changeWarehouseOrder} canDispatch={canDispatch} canDelete={isAdmin} onDelete={handleDeleteOrder} dispatching={dispatching} />)}
+      <footer className="app-footer"><span>RUTA DE PEDIDO / GUATEMALA</span><span>ES / QUETZALES (Q)</span></footer>
+    </main>
+    {toast && <div className="toast" role="status"><span>{toast}</span><button className="icon-button" aria-label="Cerrar aviso" onClick={() => setToast('')}><Icon name="cross" size={17} /></button></div>}
+    {directory && data && <Clients
+      clients={data.clients}
+      session={session}
+      onClose={() => setDirectory(false)}
+      onSave={async (fields) => {
+        await firebase.saveClient(session, fields)
+        setToast('Cliente guardado.')
+      }}
+      onToggleCredit={async (clientId, credit) => {
+        await firebase.toggleClientCredit(session, clientId, credit)
+        setToast(credit ? 'Crédito habilitado.' : 'Crédito deshabilitado.')
+      }}
+      onPay={async (clientId, amountCents, currentBalanceCents, mode) => {
+        await firebase.addClientPayment(session, clientId, amountCents, currentBalanceCents, mode)
+        setToast(mode === 'cargo' ? 'Saldo agregado.' : 'Abono registrado.')
+      }}
+    />}
+  </div>
 }
+
 function App() {
- const [session, setSession] = useState(undefined)
- const [sessionError, setSessionError] = useState('')
- useEffect(() => firebase?.observeSession((next) => {
- const denied = next && (!next.uid || !roles.includes(next.role))
- setSession(denied ? null : next)
- setSessionError(denied ? 'Esta cuenta no tiene acceso a Ruta de Pedido.' : '')
- }, () => {
- setSession(null)
- setSessionError('No se pudo verificar la sesión.')
- }), [])
- if (!firebase) return <Login notice="El inicio de sesión no está configurado. No ingreses dato s hasta que se habilite el acceso." />
- if (session === undefined) return <Login notice="Verificando la sesión…" />
- if (!session) return <Login onSignIn={(email, password) => firebase.signIn(email, password)} s
-essionError={sessionError} />
- return <Workspace key={`${session.uid}:${session.role}`} session={session} />
+  const [session, setSession] = useState(undefined)
+  const [sessionError, setSessionError] = useState('')
+
+  useEffect(() => firebase?.observeSession((next) => {
+    const denied = next && (!next.uid || !roles.includes(next.role))
+    setSession(denied ? null : next)
+    setSessionError(denied ? 'Esta cuenta no tiene acceso a Ruta de Pedido.' : '')
+  }, () => {
+    setSession(null)
+    setSessionError('No se pudo verificar la sesión.')
+  }), [])
+
+  if (!firebase) return <Login notice="El inicio de sesión no está configurado. No ingreses datos hasta que se habilite el acceso." />
+  if (session === undefined) return <Login notice="Verificando la sesión…" />
+  if (!session) return <Login onSignIn={(email, password) => firebase.signIn(email, password)} sessionError={sessionError} />
+  return <Workspace key={`${session.uid}:${session.role}`} session={session} />
 }
+
 createRoot(document.getElementById('root')).render(<App />)
