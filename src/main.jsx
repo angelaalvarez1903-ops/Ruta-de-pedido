@@ -72,11 +72,9 @@ function Clients({ clients, session, onClose, onSave, onToggleCredit, onPay }) {
 `} onClick={() => setTab('debt')}>Con deuda ({debtors.length})</button>
  </div>
  {tab === 'debt' && (
- <div style={{ padding: '10px 12px', background: '#fef3c7', borderRadius: '8px', marginBott
-om: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+ <div style={{ padding: '10px 12px', background: '#fef3c7', borderRadius: '8px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
  <span style={{ fontWeight: 600, color: '#92400e' }}>Total por cobrar:</span>
- <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{money(totalDebtCents)}</strong
->
+ <strong style={{ fontSize: '1.1rem', color: '#92400e' }}>{money(totalDebtCents)}</strong>
  </div>
  )}
  <label className="input-icon"><Icon name="search" size={18} /><input type="search" aria-labe
