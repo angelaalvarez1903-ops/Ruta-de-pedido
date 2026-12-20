@@ -330,8 +330,7 @@ isAdmin} onDelete={handleDeleteOrder} dispatching={dispatching} />)}
  setToast(credit ? 'Crédito habilitado.' : 'Crédito deshabilitado.')
  }}
  onPay={async (clientId, amountCents, currentBalanceCents, mode) => {
- await firebase.addClientPayment(session, clientId, amountCents, currentBalanceCents, mod
-e)
+ await firebase.addClientPayment(session, clientId, amountCents, currentBalanceCents, mode)
  setToast(mode === 'cargo' ? 'Saldo agregado.' : 'Abono registrado.')
  }}
  />}
