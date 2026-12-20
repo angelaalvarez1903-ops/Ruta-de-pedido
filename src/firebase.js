@@ -1,6 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } f
-rom 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut as firebaseSignOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, do
 c, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, increment, arrayUnion } from 'http
 s://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'
