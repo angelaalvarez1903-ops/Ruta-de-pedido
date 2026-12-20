@@ -90,8 +90,7 @@ function mapOrder(snapshot) {
  }
 }
 function requireRole(session, allowed) {
- if (!session?.uid || !allowed.includes(session.role)) throw new Error('No tienes permiso para 
-realizar esta operación.')
+ if (!session?.uid || !allowed.includes(session.role)) throw new Error('No tienes permiso para realizar esta operación.')
 }
 function observeCollection(name, mapper, next, error) {
  return onSnapshot(collection(db, name), (snapshot) => next(snapshot.docs.map(mapper)), error)
