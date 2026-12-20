@@ -119,8 +119,7 @@ t(''); setError('') }}>
         <div style={{ marginTop: '14px', padding: '12px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
  <h4 style={{ margin: 0 }}>Historial · {activeHistoryClient.name}</h4>
- <button type="button" className="button secondary small" onClick={() => setHistoryClie
-nt(null)}>Cerrar</button>
+ <button type="button" className="button secondary small" onClick={() => setHistoryClient(null)}>Cerrar</button>
  </div>
  {!(activeHistoryClient.history || []).length ? (
  <p className="empty" style={{ margin: '8px 0' }}>Aún no hay fechas de crédito o abonos
