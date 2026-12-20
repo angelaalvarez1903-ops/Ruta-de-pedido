@@ -136,7 +136,8 @@ const adapter = {
  }
  if (order.id) {
  const found = (window.__rutaOrderDocs || {})[order.id]
- if (!found) throw new Error('No se encontró el identificador del pedido para editar.') await updateDoc(doc(db, 'pedidos', found), payload)
+ if (!found) throw new Error('No se encontró el identificador del pedido para editar.') 
+ await updateDoc(doc(db, 'pedidos', found), payload)
  return { id: order.id }
  }
  const ref = await addDoc(collection(db, 'pedidos'), { ...payload, createdAt: serverTimestamp() })
