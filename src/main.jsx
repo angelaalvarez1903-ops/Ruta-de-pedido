@@ -239,7 +239,8 @@ function Workspace({ session }) {
  for (const [index, frequency] of [660, 835].entries()) {
  const bell = context.createOscillator()
  const volume = context.createGain()
- const time = start + index * 0.13 bell.type = 'sine'
+ const time = start + index * 0.13 
+ bell.type = 'sine'
  bell.frequency.value = frequency
  volume.gain.setValueAtTime(0.001, time)
  volume.gain.exponentialRampToValueAtTime(0.12, time + 0.025)
