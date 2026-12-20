@@ -91,8 +91,7 @@ l="Buscar cliente" placeholder="Buscar por nombre, NIT o teléfono…" value={qu
  <div className="client-balance">
  <small>Saldo pendiente</small>
  <strong>{money(client.balance)}</strong>
- <span className={client.credit ? 'credit-on' : 'credit-off'}>{client.credit ? 'Crédi
-to habilitado' : 'Sin crédito'}</span>
+ <span className={client.credit ? 'credit-on' : 'credit-off'}>{client.credit ? 'Crédito habilitado' : 'Sin crédito'}</span>
  </div>
  <div style={{ display: 'flex', gap: '6px', width: '100%', justifyContent: 'flex-end', 
 flexWrap: 'wrap' }}>
