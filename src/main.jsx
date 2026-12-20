@@ -113,8 +113,7 @@ t(''); setError('') }}>
  )}
  </div>
  </article>
- ))} {!visible.length && <p className="empty">{tab === 'debt' ? 'No hay clientes con deuda pend
-iente.' : 'No encontramos clientes con esa búsqueda.'}</p>}
+ ))} {!visible.length && <p className="empty">{tab === 'debt' ? 'No hay clientes con deuda pendiente.' : 'No encontramos clientes con esa búsqueda.'}</p>}
  </div>
  {activeHistoryClient && (
  <div style={{ marginTop: '14px', padding: '12px', border: '1px solid #cbd5e1', borderRadiu
