@@ -116,10 +116,9 @@ t(''); setError('') }}>
  ))} {!visible.length && <p className="empty">{tab === 'debt' ? 'No hay clientes con deuda pendiente.' : 'No encontramos clientes con esa búsqueda.'}</p>}
  </div>
  {activeHistoryClient && (
- <div style={{ marginTop: '14px', padding: '12px', border: '1px solid #cbd5e1', borderRadiu
-s: '8px', background: '#f8fafc' }}>
- <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', ma
-rginBottom: '8px' }}>
+       {activeHistoryClient && (
+        <div style={{ marginTop: '14px', padding: '12px', border: '1px solid #cbd5e1', borderRadius: '8px', background: '#f8fafc' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
  <h4 style={{ margin: 0 }}>Historial · {activeHistoryClient.name}</h4>
  <button type="button" className="button secondary small" onClick={() => setHistoryClie
 nt(null)}>Cerrar</button>
