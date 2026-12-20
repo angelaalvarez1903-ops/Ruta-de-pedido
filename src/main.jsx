@@ -162,8 +162,7 @@ t(''); setError('') }}>
  </label>
  {error && <p className="error" role="alert">{error}</p>}
  <div className="modal-actions">
- <button type="button" className="button secondary" disabled={saving} onClick={() => se
-tPayingClient(null)}>Cancelar</button>
+ <button type="button" className="button secondary" disabled={saving} onClick={() => setPayingClient(null)}>Cancelar</button>
  <button type="submit" className="button primary" disabled={saving}>{saving ? 'Guardand
 o…' : 'Confirmar'}</button>
  </div>
