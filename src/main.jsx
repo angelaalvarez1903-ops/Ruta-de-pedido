@@ -127,9 +127,7 @@ t(''); setError('') }}>
  ) : (
  <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'grid', gap: '6px' }}>
  {[...(activeHistoryClient.history || [])].reverse().map((h) => (
- <div key={h.id} style={{ padding: '8px 10px', background: '#fff', borderRadius: '6
-px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 
-'center', gap: '8px' }}>
+ <div key={h.id} style={{ padding: '8px 10px', background: '#fff', borderRadius: '6px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
  <div>
  <strong style={{ display: 'block', fontSize: '0.9rem' }}>{h.note}</strong>
  <small style={{ color: '#64748b' }}>{h.date}{h.user ? ` · ${h.user}` : ''}</sm
