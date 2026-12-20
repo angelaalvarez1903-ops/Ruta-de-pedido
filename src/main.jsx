@@ -130,8 +130,7 @@ t(''); setError('') }}>
  <div key={h.id} style={{ padding: '8px 10px', background: '#fff', borderRadius: '6px', border: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
  <div>
  <strong style={{ display: 'block', fontSize: '0.9rem' }}>{h.note}</strong>
- <small style={{ color: '#64748b' }}>{h.date}{h.user ? ` · ${h.user}` : ''}</sm
-all>
+ <small style={{ color: '#64748b' }}>{h.date}{h.user ? ` · ${h.user}` : ''}</small>
  </div>
  {h.amount > 0 && (
  <strong style={{ color: h.type === 'abono' ? '#15803d' : '#b45309', whiteSpace
